@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capcom CP System III Hardware Accuracy Guide</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #13151a;
+      color: #e8eaed;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .widget-card {
+      background-color: #1e2128;
+      border: 1px solid #2e323d;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 780px;
+      padding: 24px 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .header-label {
+      font-size: 0.85rem;
+      color: #9aa0a6;
+      margin: 0 0 6px 0;
+    }
+    .header-pct {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+      line-height: 1.1;
+    }
+    .passed-pill {
+      background-color: #2a2e39;
+      border: 1px solid #3c404b;
+      color: #e8eaed;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-top: 4px;
+    }
+    .dropdown-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1.2fr;
+      gap: 12px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid #2e323d;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 640px) {
+      .dropdown-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-group label {
+      font-size: 0.8rem;
+      color: #9aa0a6;
+    }
+    select {
+      width: 100%;
+      background-color: #262a34;
+      color: #ffffff;
+      border: 1px solid #3c404b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+    select:hover, select:focus {
+      border-color: #5f6368;
+      background-color: #2c313d;
+    }
+    .main-body {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .chart-box {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+    canvas {
+      width: 210px;
+      height: 210px;
+      display: block;
+      cursor: pointer;
+    }
+    .stats-column {
+      flex: 1;
+      min-width: 250px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pass-fail-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #2e323d;
+      margin-bottom: 14px;
+    }
+    .pf-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+    .dot-pass { background-color: #7cacf8; }
+    .dot-fail { background-color: #f28b50; }
+    .pf-title {
+      font-size: 0.82rem;
+      color: #9aa0a6;
+      margin-bottom: 2px;
+    }
+    .pf-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .pf-value span {
+      font-weight: 400;
+      color: #9aa0a6;
+      font-size: 0.88rem;
+    }
+    .comparison-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .comp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .comp-row:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+    .comp-row.active-row {
+      background-color: rgba(124, 172, 248, 0.14);
+      border: 1px solid rgba(124, 172, 248, 0.35);
+    }
+    .comp-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #bdc1c6;
+    }
+    .comp-row.active-row .comp-left {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .comp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .comp-pct {
+      font-weight: 600;
+      color: #e8eaed;
+    }
+    .details-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #2e323d;
+    }
+    .toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toggle-btn {
+      background-color: #262a34;
+      color: #e8eaed;
+      border: 1px solid #3c404b;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .toggle-btn:hover {
+      background-color: #2c313d;
+      border-color: #5f6368;
+    }
+    .toggle-btn.active-btn {
+      background-color: rgba(124, 172, 248, 0.16);
+      border-color: #7cacf8;
+      color: #ffffff;
+    }
+    .panel-box {
+      display: none;
+      margin-top: 14px;
+      background-color: #171920;
+      border: 1px solid #2e323d;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #bdc1c6;
+    }
+    .panel-box.open {
+      display: block;
+    }
+    .desc-title {
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+    .desc-body {
+      margin: 0 0 12px 0;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 600px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .info-subcard {
+      background-color: #1e2128;
+      border: 1px solid #2e323d;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .info-sublabel {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .lbl-impact { color: #6dd58c; }
+    .lbl-caveat { color: #f28b50; }
+    .lbl-closure { color: #7cacf8; }
+    .info-subtext {
+      font-size: 0.81rem;
+      color: #d1d5db;
+      margin: 0;
+    }
+    .desc-measure {
+      font-size: 0.79rem;
+      color: #9aa0a6;
+      margin: 12px 0 0 0;
+      padding-top: 10px;
+      border-top: 1px solid #262a34;
+    }
+    .matrix-wrap {
+      overflow-x: auto;
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+    table.matrix-table th,
+    table.matrix-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #262a34;
+      white-space: nowrap;
+    }
+    table.matrix-table th {
+      color: #9aa0a6;
+      font-weight: 600;
+      background-color: #1b1e26;
+    }
+    table.matrix-table tr {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    table.matrix-table tbody tr:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+    table.matrix-table tbody tr.selected-sec-row {
+      background-color: rgba(124, 172, 248, 0.14);
+    }
+    .best-score {
+      color: #6dd58c;
+      font-weight: 700;
+    }
+    .matrix-hint {
+      font-size: 0.76rem;
+      color: #9aa0a6;
+      margin: 10px 0 0 0;
+    }
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background-color: #13151a;
+      border: 1px solid #3c404b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+<div class="widget-card">
+  <div class="top-header">
+    <div>
+      <p class="header-label" id="headerLabel">Hardware accuracy (FPGA CPS3 2026-12-07 — All Sections)</p>
+      <p class="header-pct" id="headerPct">80.2%</p>
+    </div>
+    <div class="passed-pill" id="passedPill">470 / 586 passed</div>
+  </div>
+
+  <div class="dropdown-row">
+    <div class="control-group">
+      <label for="platformSelect">Platform tested</label>
+      <select id="platformSelect"></select>
+    </div>
+    <div class="control-group">
+      <label for="typeSelect">Core type</label>
+      <select id="typeSelect">
+        <option value="all" selected>All (7)</option>
+        <option value="fpga">FPGA cores (4)</option>
+        <option value="emu">Software emulators (3)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="sectionSelect">Test section</label>
+      <select id="sectionSelect">
+        <option value="all" selected>All sections (586)</option>
+        <option value="0">1. SH-2 Bus Timing (34)</option>
+        <option value="1">2. DMA Timing (45)</option>
+        <option value="2">3. Interrupts &amp; Clocks (18)</option>
+        <option value="3">4. PPU Rendering (14)</option>
+        <option value="4">5. SSU Sound (32)</option>
+        <option value="5">6. SSU Text Layer (25)</option>
+        <option value="6">7. EEPROM &amp; I/O (29)</option>
+        <option value="7">8. Analog Outputs (226)</option>
+        <option value="8">9. Game Speed (163)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="main-body">
+    <div class="chart-box">
+      <canvas id="donutCanvas" width="420" height="420"></canvas>
+    </div>
+
+    <div class="stats-column">
+      <div class="pf-box">
+        <div class="pf-item">
+          <span class="dot dot-pass"></span>
+          <div>
+            <div class="pf-title">Passed tests</div>
+            <div class="pf-value" id="passedText">470 tests <span>(80.2%)</span></div>
+          </div>
+        </div>
+        <div class="pf-item">
+          <span class="dot dot-fail"></span>
+          <div>
+            <div class="pf-title">Failed tests</div>
+            <div class="pf-value" id="failedText">116 tests <span>(19.8%)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="comparison-list" id="comparisonList"></div>
+    </div>
+  </div>
+
+  <div class="details-footer">
+    <div class="toggle-bar">
+      <button type="button" class="toggle-btn" id="toggleDescBtn">Show test guide &amp; notes</button>
+      <button type="button" class="toggle-btn" id="toggleMatrixBtn">Show all 9 sections grid</button>
+    </div>
+
+    <div class="panel-box" id="descBox">
+      <div class="desc-title" id="descTitle">All Sections Combined (586 Tests)</div>
+      <p class="desc-body" id="descBody"></p>
+      <div class="info-grid">
+        <div class="info-subcard">
+          <div class="info-sublabel lbl-impact">Why It Matters (Gameplay Impact)</div>
+          <p class="info-subtext" id="descImpact"></p>
+        </div>
+        <div class="info-subcard">
+          <div class="info-sublabel lbl-caveat" id="caveatLabel">Platform Finding</div>
+          <p class="info-subtext" id="descCaveat"></p>
+        </div>
+      </div>
+      <p class="desc-measure" id="descMeasure"></p>
+    </div>
+
+    <div class="panel-box" id="matrixBox">
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Test Section</th>
+              <th>FPGA CPS3</th>
+              <th>JVCPS3</th>
+              <th>MAME</th>
+              <th>Fightcade</th>
+              <th>FBNeo</th>
+              <th>JTCPS3 Dec</th>
+              <th>JTCPS3 Oct</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+      <p class="matrix-hint">Tip: Click any row in the grid to load that section's Passed vs. Failed donut chart above. Green values mark the highest score in each category.</p>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+  const sections = [
+    {
+      name: '1. SH-2 Bus Timing',
+      total: 34,
+      desc: 'Counts how many times the Hitachi SH-2 CPU completes memory and chip access loops in a single frame across cache, encrypted/decrypted program SIMM, work RAM, PPU, SSU, IOU, and slow bus regions.',
+      impact: 'Controls base CPU execution speed, input polling cadence, and whether heavy action scenes run at authentic arcade speed or too fast/slow.',
+      measure: 'Probes within ±1% of the PCB (plus Refresh timer and CCU/GLL1/IOU register readback)',
+      scores: [32, 2, 1, 1, 1, 2, 2],
+      platformNotes: [
+        '32/34 within ±1% (including 13 Refresh timer counts and 5/5 Readback registers). Color RAM write (1.33% faster) will be calibrated next; slow byte read (-1.16%) is accepted as is.',
+        '2/34 within ±1% (Seq Cached and WRAM Wr Slow). Runs most memory regions significantly faster than the PCB, with Refresh at MIN 09 vs. PCB MIN 13.',
+        '1/34 (Seq Cached). MAME does not emulate SH-2 bus wait states or memory access timing, so its loop counts (+200% to +3200% faster) are not timing measurements.',
+        '1/34 (Seq Cached). Does not emulate bus timing; RUN ALL stops at the end of probe 06, so each probe had to be run individually.',
+        '1/34 (Seq Cached). Does not emulate bus timing; RUN ALL stops inside probe 09, so each probe had to be run individually.',
+        '2/34 within ±1% (Seq Cached and WRAM Wr Slow). Runs most bus probes +10% to +567% faster than the PCB; Refresh reads MIN 08 (vs. PCB 13).',
+        '2/34 within ±1% (Seq Cached and WRAM Wr Slow). Identical bus timing profile to the Dec 2026 release, running most regions significantly faster than the PCB.'
+      ]
+    },
+    {
+      name: '2. DMA Timing',
+      total: 45,
+      desc: 'Measures mean transfer durations in CPU timer ticks for character decompression/copying, color palette DMA (with and without fade), sprite list DMA, and SH-2 DMA controller bus spacing.',
+      impact: 'Determines how fast sprite graphics and palette fades stream into video memory during stage transitions and multi-character super moves.',
+      measure: 'Tests within ±1% of the PCB (Note: FBNeo/Fightcade crash at the start of Test 07, recording 44/45 tests)',
+      scores: [40, 2, 0, 0, 0, 2, 1],
+      platformNotes: [
+        '40/45 within ±1%. The remaining 5 tests are within 1–3% (1 to 7 CPU ticks); separate transfer rates for color DMA with and without fade are planned.',
+        '2/45 within ±1% (18 CHR + COL timeout wait and 32 CH0 SIMM 1 B). Most DMA transfers finish 11% to 98% shorter than the PCB.',
+        '0/45 within ±1%. MAME does not emulate DMA transfer timing, completing transfers virtually instantaneously (-72% to -99% vs. PCB).',
+        '0/44 within ±1%. Crashes immediately at the start of Test 07 (End 01000040), leaving 44 of 45 tests recorded; each test had to be run individually.',
+        '0/44 within ±1%. Crashes immediately at the start of Test 07 (End 01000040), leaving 44 of 45 tests recorded; each test had to be run individually.',
+        '2/45 within ±1% (18 CHR + COL and 32 CH0 SIMM 1 B). Times out without raising IRQ 10 on 19 CHR 4K Mid, 21 CHR + CPU Wr, and 23 CHR 64K Snd.',
+        '1/45 within ±1% (32 CH0 SIMM 1 B). Completes character, color, and sprite list DMA transfers 12% to 90% faster than the PCB.'
+      ]
+    },
+    {
+      name: '3. Interrupts & Clocks',
+      total: 18,
+      desc: 'Measures vertical blank (VBL) edge latency, IRQ 10 DMA completion interrupt latency, frame length distribution in 0.32 µs timer ticks, and total IRQ 14 / IRQ 6 counts over 600 frames.',
+      impact: 'Governs exact 59.5995 Hz frame pacing, raster timing synchronization, and prevents dropped character graphics during overlapping DMA transfers.',
+      measure: 'Values within ±1% of the PCB or equal',
+      scores: [5, 4, 4, 6, 5, 4, 4],
+      platformNotes: [
+        '5/18 match, including exact mean frame length (52,432.545 ticks) and IRQ 14 count (1,200). Probes are planned to model PCB frame-length jitter and IRQ 10 busy flags.',
+        '4/18 match (VBL edges, mean frame length within +0.06%, and IRQ 6). Raises 0 IRQ 14 interrupts over 600 frames (vs. 1,200 on PCB).',
+        '4/18 match (VBL edges, mean frame length, and IRQ 6). MAME 0.289 does not raise IRQ 14 and does not emulate DMA timing, so its IRQ 10 results are not timing measurements.',
+        '6/18 match (highest in this section, matching VBL edges, IRQ 10 N counts, mean frame length, and IRQ 6). Raises 0 IRQ 14 interrupts over 600 frames.',
+        '5/18 match (VBL edges, IRQ 10 N counts, and IRQ 6). Mean frame length is within +0.01% of PCB, but raises 0 IRQ 14 interrupts.',
+        '4/18 match (VBL edges, mean frame length within -0.06%, and IRQ 6). Raises 0 IRQ 14 interrupts over 600 frames and shows wide IRQ 10 min/max variance.',
+        '4/18 match (VBL edges, mean frame length within -0.06%, and IRQ 6). Raises 0 IRQ 14 interrupts over 600 frames.'
+      ]
+    },
+    {
+      name: '4. PPU Rendering',
+      total: 14,
+      desc: 'Evaluates DL-2729 PPU graphics output 30 frames into each test step, checking X/Y sprite zoom scaling, 496-pixel wide screen mode, X/Y sprite flipping, line sprite limits (up to 448 sprites), and live Color RAM writes.',
+      impact: 'Ensures accurate character scaling, proper widescreen rendering in Street Fighter III: 2nd Impact (496 px), and authentic sprite dropout limits.',
+      measure: 'Values matching the PCB (within 1% picture color tolerance and 1 px sprite offset)',
+      scores: [12, 1, 1, 1, 1, 2, 2],
+      platformNotes: [
+        '12/14 match. An SDRAM tile-fetch update is planned to complete all 318 tile rows on the 448-sprite line limit test, alongside Color RAM write timing.',
+        '1/14 match (Zoom 0). Shows no sprite at all under Flip Y and Flip X and Y, and differs by 6.4% to 13.3% of picture area on zoom and 496-mode tests.',
+        '1/14 match (Zoom 0). Shows no sprite under Flip Y and Flip X and Y, and executes +28.17% more Color RAM writes per frame than the PCB.',
+        '1/14 match (Zoom 0). Shows no sprite under Flip Y and Flip X and Y, and renders 496-pixel mode at 384 pixels wide (requiring stretching for comparison).',
+        '1/14 match (Zoom 0). Shows no sprite under any of the 16, 64, 128, 256, or 448 Sprites on a Line tests, and draws 496-pixel mode 384 pixels wide.',
+        '2/14 match (Zoom 0 and Color RAM write count). Shows no whole sprite in any picture—sprites render as scattered pixels across all visual tests.',
+        '2/14 match (Zoom 0 and Color RAM write count). Same behavior as the Dec 2026 release, rendering sprites as scattered pixels instead of intact tiles.'
+      ]
+    },
+    {
+      name: '5. SSU Sound',
+      total: 32,
+      desc: 'Analyzes digital audio output from the SSU DL-3329 sound chip across pitch steps, loop boundaries, control registers, single-byte pitch writes, multi-voice mixing (up to 16 voices), stereo panning, and audio switch attenuation/de-emphasis.',
+      impact: 'Preserves exact musical pitch, stereo left/right positioning, voice balance during busy sound effects, and hardware DAC de-emphasis warmth.',
+      measure: 'Steps matching the PCB (level within ±1 dB, pitch within ±1%, and six octave harmonic bands within ±1 dB)',
+      scores: [27, 5, 7, 4, 4, 11, 11],
+      platformNotes: [
+        '27/32 match. Remaining refinements cover single-byte pitch register state, control word 109H loop period harmonics, and minor audio switch harmonic response.',
+        '5/32 match. Plays 4/8/16-voice mixes 1.9 to 3.0 dB louder than the PCB, plays 109H FFFFH 20x too low, and ignores audio switch 0C02 attenuation/de-emphasis.',
+        '7/32 match. Plays 4/8/16-voice mixes 1.9 to 3.1 dB louder than the PCB, plays full volume on a single pitch byte (where PCB is -44.7 dB), and ignores audio switch 0C02.',
+        '4/32 match. Same register/switch behavior as MAME, plus plays every pitch step 0.73% sharp with upper harmonics 2.1 to 4.6 dB stronger than the PCB.',
+        '4/32 match. Plays every pitch step 0.73% sharp with upper harmonics 2.1 to 4.6 dB stronger, and boosts multi-voice mixes by 1.9 to 3.1 dB.',
+        '11/32 match. Swaps left and right stereo channels on panning/switch tests, mixes 2+ voices 1.5 to 5.3 dB quieter than the PCB, and ignores audio switch 0C02.',
+        '11/32 match. Swaps left and right stereo channels, mixes 2+ voices 1.5 to 5.3 dB quieter than the PCB, and ignores audio switch 0C02.'
+      ]
+    },
+    {
+      name: '6. SSU Text Layer',
+      total: 25,
+      desc: 'Verifies the SSU text overlay layer by stepping horizontal/vertical sync and blanking registers, testing layer flipping, horizontal/vertical/row scrolling, tile placement, and reading back registers 00H–15H.',
+      impact: 'Controls HUD elements, score counters, life bar text overlays, and diagnostic/test menu alignment.',
+      measure: 'Values matching the PCB (layer position within 1 pixel and exact register readback)',
+      scores: [25, 14, 14, 12, 12, 14, 14],
+      platformNotes: [
+        '25/25 (100%) match with the original CAPCOM 95682A-2 PCB across every timing register, scroll offset, tile test, and register readback.',
+        '14/25 match. Matches timing registers and row scroll, but shows the layer in place on flip/H-scroll tests where the PCB blanks or shifts, and reads registers 00H–15H as 0000.',
+        '14/25 match. Matches timing registers and row scroll, but does not apply flip/H-scroll offsets in the test and reads registers 00H–15H as 0000 (vs. FF00 on PCB).',
+        '12/25 match. Leaves lines 96–102 off on Tile 0, shifts row scroll to line 96 +29 (vs. PCB 101 -16), and reads registers 00H–15H as 0000.',
+        '12/25 match. Identical to Fightcade FBNeo: misses lines 96–102 on Tile 0, shifts row scroll, and reads registers 00H–15H as 0000.',
+        '14/25 match. Mirrors X and shifts +498 on 14H = 1 (where PCB is blank), shows no line moved on row scroll, and reads registers 00H–15H as 0000.',
+        '14/25 match. Identical to the Dec 2026 release: mirrors X on 14H = 1, omits row scroll movement, and reads registers 00H–15H as 0000.'
+      ]
+    },
+    {
+      name: '7. EEPROM & I/O',
+      total: 29,
+      desc: 'Times 93C46 EEPROM busy flag durations (EWEN, READ, ERASE, WRITE) and SK clock speed, verifies controller/service input words, tests coin lockout and counter outputs, and reads cart FRAM/SRAM under slow bus timing.',
+      impact: 'Ensures reliable arcade settings/high-score saving, coin chute/counter behavior, and responsive joystick/button input reads.',
+      measure: 'Values within ±1% of the PCB or equal',
+      scores: [28, 10, 10, 10, 10, 10, 10],
+      platformNotes: [
+        '28/29 match. Only EWEN Max differs by a single CPU timer tick (72 ticks vs. 71 ticks on the PCB, +1.41%); per-round timing probes will be added next.',
+        '10/29 match (EEPROM read/record, inputs, and coin outputs). Completes EEPROM busy flags 67% to 99.8% faster than the PCB and reads cart SRAM as 0000.',
+        '10/29 match. Answers every EEPROM instruction in a fixed 5 ticks (the test loop minimum) and stops at the 15th SRAM read (returning 0000).',
+        '10/29 match. Completes EEPROM busy flags 92% to 99.9% faster than the PCB and reads cart SRAM addresses 03000000–0300001E as 0000.',
+        '10/29 match. Completes EEPROM busy flags 92% to 99.9% faster than the PCB and reads cart SRAM addresses 03000000–0300001E as 0000.',
+        '10/29 match. Completes EEPROM busy flags 69% to 99.8% faster than the PCB and reads cart SRAM addresses as 0000.',
+        '10/29 match. Completes EEPROM busy flags 64% to 99.8% faster than the PCB and reads cart SRAM addresses as 0000.'
+      ]
+    },
+    {
+      name: '8. Analog Outputs',
+      total: 226,
+      desc: 'Captures physical video and audio DAC outputs: 31-step gray and RGB color ramps, WYCM color bars, full-scale audio tone harmonics, 70–2200 Hz frequency sweeps, and 0.5–10 ms audio impulse decay.',
+      impact: 'Dictates color saturation, gamma/brightness curves on CRT and RGB monitors, and analog audio output stage punch.',
+      measure: 'Values within 1 point of full scale (video) or 1 dB (audio) of the PCB',
+      scores: [194, 108, 92, 90, 90, 27, 27],
+      platformNotes: [
+        '194/226 match. Red and blue upper ramp gain levels (1.0–1.7 points below PCB) and first-5 ms audio impulse decay will be adjusted to match the PCB.',
+        '108/226 match. Video ramps and color bars run +2.57 to +3.49 points higher than PCB; full-scale audio tone is +2.37 dB higher than PCB.',
+        '92/226 match. Video ramps run +2.70 to +3.72 points higher than PCB; audio impulse decay drops -11.03 dB (vs. PCB) due to lack of analog output stage filtering.',
+        '90/226 match. Video ramps run +2.22 to +3.59 points higher than PCB; audio impulse decay drops -14.90 dB without analog output stage filtering.',
+        '90/226 match. Identical digital video/audio DAC profile to Fightcade FBNeo, with +2.22 to +3.59 point video ramp offset and -14.90 dB impulse drop.',
+        '27/226 match. Does not draw the test ramp or color bar graphics (01–03 have no video values); passes full-scale audio tone and frequency sweep tests.',
+        '27/226 match. Does not draw the test ramp or color bar graphics (01–03 have no video values); passes full-scale audio tone and frequency sweep tests.'
+      ]
+    },
+    {
+      name: '9. Game Speed',
+      total: 163,
+      desc: 'Runs an actual Ryu vs. Ken CPU fight across all 20 stages of Street Fighter III: 3rd Strike for 600 frames per stage, tracking spare scheduler passes per frame, game logic duration, VBL handler ticks, and stage intro length.',
+      impact: 'Direct real-world benchmark of whether actual Street Fighter III: 3rd Strike gameplay runs at the exact same speed and frame headroom as the arcade board.',
+      measure: 'Values within ±1% of the PCB or equal',
+      scores: [107, 40, 40, 42, 42, 40, 40],
+      platformNotes: [
+        '107/163 match. Core game logic duration per frame is within ±1% of the PCB on all 20 stages; minor variances (1–3.8%) are in the test hook and minimum spare passes.',
+        '40/163 match (LATE frames and stage INTRO lengths). Spare frame passes are ~12% higher than PCB because game and VBL routines execute faster.',
+        '40/163 match (LATE frames and stage INTRO lengths). Executes game logic ~73% faster than the PCB, yielding +380% more spare scheduler passes per frame.',
+        '42/163 match (LATE frames, stage INTRO lengths, plus 2 stage MEAN pass counts). Executes game logic ~67% faster than PCB with ~390% more spare passes.',
+        '42/163 match. Same timing profile as Fightcade FBNeo, completing game logic ~67% faster than the PCB with ~390% more spare scheduler passes.',
+        '40/163 match (LATE frames and stage INTRO lengths). Completes game logic ~13% faster than PCB, yielding +22% to +24% more spare scheduler passes per frame.',
+        '40/163 match (LATE frames and stage INTRO lengths). Completes game logic ~13% faster than PCB, yielding +22% to +24% more spare scheduler passes per frame.'
+      ]
+    }
+  ];
+
+  const allPlatforms = [
+    {
+      id: 0,
+      name: 'FPGA CPS3 (2026-12-07)',
+      short: 'FPGA CPS3',
+      type: 'fpga',
+      dotColor: '#6dd58c',
+      overallCaveat: 'Passes 80.2% (470/586) overall and matches native video timing in both 384-pixel and 496-pixel modes. Remaining minor variances are documented in the closure plan.'
+    },
+    {
+      id: 1,
+      name: 'JVCPS3 (Beta 4)',
+      short: 'JVCPS3 (Beta 4)',
+      type: 'fpga',
+      dotColor: '#7cacf8',
+      overallCaveat: 'Ranks second overall (31.7%). Shows no sprite under Flip Y / Flip X+Y in Section 4, and boosts multi-voice SSU audio mix by 1.9 to 3.0 dB over the PCB.'
+    },
+    {
+      id: 2,
+      name: 'MAME 0.289',
+      short: 'MAME 0.289',
+      type: 'emu',
+      dotColor: '#6dd58c',
+      overallCaveat: 'Software emulator: does not emulate board-level SH-2 bus or DMA timing and does not raise IRQ 14, so its timing section numbers are not hardware timing measurements.'
+    },
+    {
+      id: 3,
+      name: 'Fightcade FBNeo (v0.2.97.44)',
+      short: 'Fightcade FBNeo',
+      type: 'emu',
+      dotColor: '#7cacf8',
+      overallCaveat: 'Software emulator: crashes at the start of Section 2 Test 07 (44/45 DMA tests recorded), stretches 496-pixel mode from 384 px wide, and plays SSU audio 0.73% sharp.'
+    },
+    {
+      id: 4,
+      name: 'FBNeo (1a447dd)',
+      short: 'FBNeo',
+      type: 'emu',
+      dotColor: '#6dd58c',
+      overallCaveat: 'Software emulator (nightly 2026-12-12): crashes on Section 2 Test 07 (44/45 recorded), hides sprites on line-limit tests in Section 4, and plays SSU audio 0.73% sharp.'
+    },
+    {
+      id: 5,
+      name: 'JTCPS3 (ve379464)',
+      short: 'JTCPS3 (ve379464)',
+      type: 'fpga',
+      dotColor: '#7cacf8',
+      overallCaveat: 'Swaps left and right SSU audio channels, draws sprites as scattered pixels in Section 4, and does not draw ramp or color bar graphics in Section 8.'
+    },
+    {
+      id: 6,
+      name: 'JTCPS3 (v660989B)',
+      short: 'JTCPS3 (v660989B)',
+      type: 'fpga',
+      dotColor: '#7cacf8',
+      overallCaveat: 'Earlier Oct 2026 release: swaps left and right SSU audio channels, draws sprites as scattered pixels in Section 4, and omits ramp/color bar graphics in Section 8.'
+    }
+  ];
+
+  let selectedType = 'all';
+  let selectedId = 0;
+  let selectedSection = 'all';
+  let hoveredSlice = -1;
+  let currentPassAngle = 0;
+  let descVisible = false;
+  let matrixVisible = false;
+
+  const platformSelect = document.getElementById('platformSelect');
+  const typeSelect = document.getElementById('typeSelect');
+  const sectionSelect = document.getElementById('sectionSelect');
+  const toggleDescBtn = document.getElementById('toggleDescBtn');
+  const toggleMatrixBtn = document.getElementById('toggleMatrixBtn');
+  const descBox = document.getElementById('descBox');
+  const matrixBox = document.getElementById('matrixBox');
+  const canvas = document.getElementById('donutCanvas');
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('tooltip');
+
+  function getStatsForPlatform(platformId) {
+    if (selectedSection === 'all') {
+      const passed = sections.reduce((sum, sec) => sum + sec.scores[platformId], 0);
+      return { passed: passed, total: 586 };
+    } else {
+      const sec = sections[parseInt(selectedSection, 10)];
+      return { passed: sec.scores[platformId], total: sec.total };
+    }
+  }
+
+  function getFilteredPlatforms() {
+    if (selectedType === 'all') return allPlatforms;
+    return allPlatforms.filter(p => p.type === selectedType);
+  }
+
+  function populatePlatformDropdown() {
+    const filtered = getFilteredPlatforms();
+    platformSelect.innerHTML = '';
+
+    const stillExists = filtered.some(p => p.id === selectedId);
+    if (!stillExists && filtered.length > 0) {
+      selectedId = filtered[0].id;
+    }
+
+    filtered.forEach(p => {
+      const stats = getStatsForPlatform(p.id);
+      const pct = ((stats.passed / stats.total) * 100).toFixed(1);
+      const opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = `${p.name} — ${pct}%`;
+      if (p.id === selectedId) opt.selected = true;
+      platformSelect.appendChild(opt);
+    });
+  }
+
+  function renderMatrix() {
+    const tbody = document.getElementById('matrixBody');
+    tbody.innerHTML = '';
+
+    sections.forEach((sec, sIdx) => {
+      const tr = document.createElement('tr');
+      if (selectedSection !== 'all' && parseInt(selectedSection, 10) === sIdx) {
+        tr.className = 'selected-sec-row';
+      }
+
+      const maxVal = Math.max(...sec.scores);
+      let rowHtml = `<td><strong>${sec.name}</strong></td>`;
+
+      sec.scores.forEach(val => {
+        const pct = Math.round((val / sec.total) * 100);
+        const cls = val === maxVal ? ' class="best-score"' : '';
+        rowHtml += `<td${cls}>${val}/${sec.total} (${pct}%)</td>`;
+      });
+
+      tr.innerHTML = rowHtml;
+      tr.addEventListener('click', () => {
+        selectedSection = String(sIdx);
+        sectionSelect.value = selectedSection;
+        hoveredSlice = -1;
+        populatePlatformDropdown();
+        updateUI();
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function drawDonut(platform, stats) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const cx = 210;
+    const cy = 210;
+    const outerR = 186;
+    const innerR = 132;
+    const passRatio = stats.passed / stats.total;
+    const startAngle = -Math.PI / 2;
+    const passEndAngle = startAngle + (passRatio * Math.PI * 2);
+    const fullEndAngle = startAngle + (Math.PI * 2);
+    currentPassAngle = passEndAngle;
+
+    if (passRatio > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, hoveredSlice === 0 ? outerR + 6 : outerR, startAngle, passEndAngle);
+      ctx.arc(cx, cy, innerR, passEndAngle, startAngle, true);
+      ctx.closePath();
+      ctx.fillStyle = '#7cacf8';
+      ctx.fill();
+    }
+
+    if (passRatio < 1) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, hoveredSlice === 1 ? outerR + 6 : outerR, passEndAngle, fullEndAngle);
+      ctx.arc(cx, cy, innerR, fullEndAngle, passEndAngle, true);
+      ctx.closePath();
+      ctx.fillStyle = '#f28b50';
+      ctx.fill();
+    }
+
+    if (passRatio > 0 && passRatio < 1) {
+      ctx.strokeStyle = '#1e2128';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(startAngle) * innerR, cy + Math.sin(startAngle) * innerR);
+      ctx.lineTo(cx + Math.cos(startAngle) * (outerR + 8), cy + Math.sin(startAngle) * (outerR + 8));
+      ctx.moveTo(cx + Math.cos(passEndAngle) * innerR, cy + Math.sin(passEndAngle) * innerR);
+      ctx.lineTo(cx + Math.cos(passEndAngle) * (outerR + 8), cy + Math.sin(passEndAngle) * (outerR + 8));
+      ctx.stroke();
+    }
+
+    const pctText = ((stats.passed / stats.total) * 100).toFixed(1) + '%';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9aa0a6';
+    ctx.font = '600 20px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(platform.short, cx, cy - 10);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 32px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(pctText, cx, cy + 28);
+  }
+
+  function updateUI() {
+    const filtered = getFilteredPlatforms();
+    const current = filtered.find(p => p.id === selectedId) || filtered[0];
+    const stats = getStatsForPlatform(current.id);
+    const failed = stats.total - stats.passed;
+    const passPct = ((stats.passed / stats.total) * 100).toFixed(1);
+    const failPct = ((failed / stats.total) * 100).toFixed(1);
+
+    const sectionLabel = selectedSection === 'all'
+      ? 'All Sections'
+      : sections[parseInt(selectedSection, 10)].name;
+
+    document.getElementById('headerLabel').textContent = `Hardware accuracy (${current.name} — ${sectionLabel})`;
+    document.getElementById('headerPct').textContent = `${passPct}%`;
+    document.getElementById('passedPill').textContent = `${stats.passed} / ${stats.total} passed`;
+    document.getElementById('passedText').innerHTML = `${stats.passed} tests <span>(${passPct}%)</span>`;
+    document.getElementById('failedText').innerHTML = `${failed} tests <span>(${failPct}%)</span>`;
+
+    const descTitle = document.getElementById('descTitle');
+    const descBody = document.getElementById('descBody');
+    const descImpact = document.getElementById('descImpact');
+    const caveatLabel = document.getElementById('caveatLabel');
+    const descCaveat = document.getElementById('descCaveat');
+    const descMeasure = document.getElementById('descMeasure');
+
+    if (selectedSection === 'all') {
+      descTitle.textContent = 'All Sections Combined (586 Tests)';
+      descBody.textContent = 'Measures complete hardware accuracy across all nine test sections of Street Fighter III: 3rd Strike (Japan 990512, NO CD) against a CAPCOM 95682A-2 CPS-3 PCB, covering CPU bus access, DMA transfers, interrupts, video rendering, SSU sound, text layer, EEPROM/I/O, analog DAC outputs, and game speed.';
+      descImpact.textContent = 'Shows overall fidelity to the original Capcom arcade board across timing, graphics, sound, and real-world 3rd Strike frame pacing.';
+      caveatLabel.textContent = `${current.short} Overall Summary`;
+      caveatLabel.className = current.id === 0 ? 'info-sublabel lbl-closure' : 'info-sublabel lbl-caveat';
+      descCaveat.textContent = current.overallCaveat;
+      descMeasure.textContent = 'Passing criteria: Timing values within ±1% of the PCB and exact parity on readback, display, and audio outputs.';
+    } else {
+      const sec = sections[parseInt(selectedSection, 10)];
+      descTitle.textContent = `${sec.name} (${sec.total} Tests)`;
+      descBody.textContent = sec.desc;
+      descImpact.textContent = sec.impact;
+      caveatLabel.textContent = current.id === 0
+        ? 'FPGA CPS3 Result & Closure Plan'
+        : `${current.short} Section Findings`;
+      caveatLabel.className = current.id === 0 ? 'info-sublabel lbl-closure' : 'info-sublabel lbl-caveat';
+      descCaveat.textContent = sec.platformNotes[current.id];
+      descMeasure.textContent = `Passing criteria: ${sec.measure}.`;
+    }
+
+    const listEl = document.getElementById('comparisonList');
+    listEl.innerHTML = '';
+    filtered.forEach(p => {
+      const pStats = getStatsForPlatform(p.id);
+      const pPct = ((pStats.passed / pStats.total) * 100).toFixed(1);
+      const isSelected = p.id === current.id;
+      const row = document.createElement('div');
+      row.className = 'comp-row' + (isSelected ? ' active-row' : '');
+      row.title = `Click to inspect ${p.name}`;
+      row.innerHTML = `
+        <div class="comp-left">
+          <span class="comp-dot" style="background-color: ${p.dotColor};"></span>
+          <span>${p.short}</span>
+        </div>
+        <span class="comp-pct">${pPct}%</span>
+      `;
+      row.addEventListener('click', () => {
+        selectedId = p.id;
+        platformSelect.value = String(p.id);
+        hoveredSlice = -1;
+        updateUI();
+      });
+      listEl.appendChild(row);
+    });
+
+    renderMatrix();
+    drawDonut(current, stats);
+  }
+
+  toggleDescBtn.addEventListener('click', () => {
+    descVisible = !descVisible;
+    descBox.classList.toggle('open', descVisible);
+    toggleDescBtn.classList.toggle('active-btn', descVisible);
+    toggleDescBtn.textContent = descVisible ? 'Hide test guide & notes' : 'Show test guide & notes';
+  });
+
+  toggleMatrixBtn.addEventListener('click', () => {
+    matrixVisible = !matrixVisible;
+    matrixBox.classList.toggle('open', matrixVisible);
+    toggleMatrixBtn.classList.toggle('active-btn', matrixVisible);
+    toggleMatrixBtn.textContent = matrixVisible ? 'Hide all 9 sections grid' : 'Show all 9 sections grid';
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width) - 210;
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height) - 210;
+    const dist = Math.sqrt(mx * mx + my * my);
+
+    const filtered = getFilteredPlatforms();
+    const current = filtered.find(p => p.id === selectedId) || filtered[0];
+    const stats = getStatsForPlatform(current.id);
+
+    let found = -1;
+    if (dist >= 132 && dist <= 192) {
+      let angle = Math.atan2(my, mx);
+      if (angle < -Math.PI / 2) angle += Math.PI * 2;
+      found = angle <= currentPassAngle ? 0 : 1;
+    }
+
+    if (found !== hoveredSlice) {
+      hoveredSlice = found;
+      drawDonut(current, stats);
+    }
+
+    if (found !== -1) {
+      const failed = stats.total - stats.passed;
+      const passPct = ((stats.passed / stats.total) * 100).toFixed(1);
+      const failPct = ((failed / stats.total) * 100).toFixed(1);
+      tooltip.innerHTML = found === 0
+        ? `<strong>Passed:</strong> ${stats.passed} / ${stats.total} (${passPct}%)`
+        : `<strong>Failed:</strong> ${failed} / ${stats.total} (${failPct}%)`;
+      tooltip.style.left = (e.clientX + 12) + 'px';
+      tooltip.style.top = (e.clientY + 12) + 'px';
+      tooltip.style.opacity = 1;
+    } else {
+      tooltip.style.opacity = 0;
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    hoveredSlice = -1;
+    const filtered = getFilteredPlatforms();
+    const current = filtered.find(p => p.id === selectedId) || filtered[0];
+    drawDonut(current, getStatsForPlatform(current.id));
+    tooltip.style.opacity = 0;
+  });
+
+  platformSelect.addEventListener('change', (e) => {
+    selectedId = parseInt(e.target.value, 10);
+    hoveredSlice = -1;
+    updateUI();
+  });
+
+  typeSelect.addEventListener('change', (e) => {
+    selectedType = e.target.value;
+    hoveredSlice = -1;
+    populatePlatformDropdown();
+    updateUI();
+  });
+
+  sectionSelect.addEventListener('change', (e) => {
+    selectedSection = e.target.value;
+    hoveredSlice = -1;
+    populatePlatformDropdown();
+    updateUI();
+  });
+
+  populatePlatformDropdown();
+  updateUI();
+</script>
+
+</body>
+</html>
