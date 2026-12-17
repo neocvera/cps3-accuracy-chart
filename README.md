@@ -8,4 +8,6 @@ enjoy. or not.
 
 Some considerations:
 The data comes directly from the COINOP Collection test results and their findings
-AI was used in quickly bringing that data together into this chart/guide.
+
+
+*AI was used in quickly bringing that data together into this chart/guide.
